@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// User role enum
+enum Role {
+  ADMIN
+  DIRECTOR
+  RECEPTIONIST
+  DOCTOR
+  NURSE
+  PHARMACIST
+  PATIENT
+}
+
+// User model
+model User {
+  id             String    @id @default(uuid())
+  email          String?   @unique
+  passwordHash   String?
+  role           Role
+  tin            String?   @unique // Tax Identification Number, required for patient
+  firstName      String
+  lastName       String
+  dateOfBirth    DateTime?
+  gender         String?
+  phone          String?
+  address        String?
+  insurance      String?
+  hospitalName   String?
+  hospitalType   String?
+  province       String?
+  district       String?
+  sector         String?
+  cell           String?
+  isApproved     Boolean   @default(false)
+  isOnline       Boolean   @default(false)
+  lastSeen       DateTime?
+  
+  // Location for staff tracking
+  latitude       Float?
+  longitude      Float?
+  
+  // Relations
+  visitsAsPatient Visit[]   @relation("PatientVisits")
+  visitsAsDoctor  Visit[]   @relation("DoctorVisits")
+  
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+// Visit or Case
+model Visit {
+  id          String   @id @default(uuid())
+  patientId   String
+  doctorId    String?
+  status      String   @default("PENDING") // PENDING, CHECKED_IN, CONSULTING, PHARMACY, COMPLETED
+  notes       String?  @db.Text
+  
+  // Relations
+  patient     User     @relation("PatientVisits", fields: [patientId], references: [id])
+  doctor      User?    @relation("DoctorVisits", fields: [doctorId], references: [id])
+  
+  records       MedicalRecord[]
+  prescriptions Prescription[]
+  bills         Bill[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MedicalRecord {
+  id          String   @id @default(uuid())
+  visitId     String
+  diagnosis   String   @db.Text
+  symptoms    String?  @db.Text
+  notes       String?  @db.Text
+  
+  visit       Visit    @relation(fields: [visitId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Prescription {
+  id          String   @id @default(uuid())
+  visitId     String
+  medication  String
+  dosage      String
+  duration    String
+  status      String   @default("PENDING") // PENDING, DISPENSED
+  
+  visit       Visit    @relation(fields: [visitId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Bill {
+  id          String   @id @default(uuid())
+  visitId     String
+  amount      Float
+  description String
+  status      String   @default("UNPAID") // UNPAID, PAID
+  
+  visit       Visit    @relation(fields: [visitId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Document {
+  id          String   @id @default(uuid())
+  patientId   String
+  title       String
+  fileUrl     String
+  type        String   // LAB_RESULT, FINAL_PRESCRIPTION, etc.
+  
+  createdAt   DateTime @default(now())
+}
